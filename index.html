@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>LeadFlash</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600;7..72,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8eaf0);--mute:light-dark(#5b6170,#9aa0ad);--line:light-dark(#e3e5ea,#262b35);--pan:light-dark(#f5f6f8,#171b23);--red:#c1121f;--blue:light-dark(#0b4f8a,#5aa2e6);--ok:light-dark(#1d7a46,#4cc082)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Literata,Georgia,serif;line-height:1.1;margin:0 0 .4em}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+textarea{min-height:120px;resize:vertical}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--pan);cursor:pointer;font-weight:600}
+button.p{background:var(--blue);border-color:var(--blue);color:#fff}button.r{color:var(--red)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.muted{color:var(--mute);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--blue);color:#fff;padding:18px 16px 0}
+header .in{max-width:1000px;margin:auto}
+header h1{font-size:34px;margin:0}
+header p{margin:2px 0 12px;opacity:.85;font-size:15px}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{background:transparent;border:0;color:#fff;opacity:.75;border-radius:10px 10px 0 0;flex:none}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+main{max-width:1000px;margin:auto;padding:16px}
+section[hidden]{display:none}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;background:var(--bg)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.log{background:var(--pan);border-radius:10px;padding:10px 12px;font-size:14px;white-space:pre-wrap;max-height:220px;overflow:auto;margin-top:12px}
+.log:empty{display:none}
+.big{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 14px}
+.big b{display:block;font:700 30px/1 Literata,serif}
+.big span{font-size:13px;color:var(--mute)}
+.c{border-bottom:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}
+.c input{width:22px;height:22px;margin-top:3px}
+.c .t{font-weight:600}.c .e{color:var(--blue);overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--pan);margin:4px 4px 0 0}
+.tag.enviado{background:#d9e9f8;color:#0b4f8a}.tag.respondido{background:#d7f0e1;color:#1d7a46}.tag.baja{background:#f8dadd;color:#c1121f}
+.prev{border:1px dashed var(--line);border-radius:10px;padding:12px;font-size:15px;white-space:pre-wrap;margin-top:10px}
+.bar{height:8px;background:var(--pan);border-radius:9px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;width:0;background:var(--ok)}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.warn{border-left:4px solid var(--red);padding:8px 12px;background:var(--pan);border-radius:0 10px 10px 0;font-size:14px;margin:10px 0}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 12px}
+</style>
+<header><div class="in">
+<h1>LeadFlash</h1>
+<p>Saca contactos de Instagram y mándales emails personalizados.</p>
+<nav role="tablist">
+<button role="tab" data-t="ext" aria-selected="true">Extraer</button>
+<button role="tab" data-t="con" aria-selected="false">Contactos <span id="ncon"></span></button>
+<button role="tab" data-t="cam" aria-selected="false">Campaña</button>
+<button role="tab" data-t="aj" aria-selected="false">Ajustes</button>
+</nav></div></header>
+<main>
+
+<section id="ext">
+<div class="card">
+<h2>¿De dónde saco los contactos?</h2>
+<div class="seg" id="modo">
+<button aria-pressed="true" data-m="nicho">Nicho</button>
+<button aria-pressed="false" data-m="seg">Seguidores</button>
+<button aria-pressed="false" data-m="lista">Lista</button>
+</div>
+<div data-f="nicho">
+<label for="q">Búsqueda (una por línea)</label>
+<textarea id="q" style="min-height:80px" placeholder="barberia madrid&#10;peluqueria valencia"></textarea>
+</div>
+<div data-f="seg" hidden>
+<label for="cuenta">Cuenta de Instagram (sin @)</label>
+<input id="cuenta" placeholder="competidor_ejemplo">
+<div class="warn">Solo se guardan los seguidores que tienen email público (cuentas de empresa o creador). Es el modo con más riesgo legal: escribe solo a negocios.</div>
+</div>
+<div data-f="lista" hidden>
+<label for="lista">Usuarios (uno por línea, con o sin @)</label>
+<textarea id="lista" placeholder="@barberia_ejemplo&#10;peluqueria_ejemplo"></textarea>
+</div>
+<div class="g2">
+<div><label for="lim">Máximo de perfiles</label><input id="lim" type="number" min="1" max="2000" value="50"></div>
+<div><label for="etq">Etiqueta (para filtrar luego)</label><input id="etq" placeholder="barberías Madrid"></div>
+</div>
+<label class="row" style="color:var(--ink)"><input id="web" type="checkbox" style="width:22px;height:22px"> Si no tiene email, buscarlo en su web</label>
+<label class="row" style="color:var(--ink)"><input id="solo" type="checkbox" checked style="width:22px;height:22px"> Guardar solo los que tienen email</label>
+<div class="row" style="margin-top:14px"><button class="p" id="go">Extraer contactos</button><button id="stop" hidden>Parar</button></div>
+<div class="log" id="xlog"></div>
+</div>
+<p class="muted">Usa Apify por detrás (cuesta céntimos por cada mil perfiles). Pon tu token en Ajustes.</p>
+</section>
+
+<section id="con" hidden>
+<div class="big" id="stats"></div>
+<div class="card">
+<div class="g2">
+<div><label for="fq">Buscar</label><input id="fq" placeholder="nombre, usuario, email, bio…"></div>
+<div><label for="fe">Etiqueta</label><select id="fe"></select></div>
+<div><label for="fs">Estado</label><select id="fs"><option value="">Todos</option><option>nuevo</option><option>enviado</option><option>respondido</option><option>baja</option></select></div>
+</div>
+<div class="row" style="margin-top:12px">
+<button id="selall">Marcar todos</button><button id="selnone">Ninguno</button>
+<select id="setst" style="width:auto"><option value="">Cambiar estado…</option><option>nuevo</option><option>enviado</option><option>respondido</option><option>baja</option></select>
+<button class="r" id="del">Borrar</button>
+</div>
+<p class="muted" id="nsel"></p>
+<div id="list"></div>
+<button id="more" hidden style="width:100%;margin-top:10px">Ver más</button>
+</div>
+<div class="card row">
+<button id="csv">Exportar CSV</button>
+<label for="imp" style="margin:0"><span class="row" style="min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--pan);font-weight:600;color:var(--ink);cursor:pointer">Importar CSV</span></label>
+<input id="imp" type="file" accept=".csv" hidden>
+</div>
+</section>
+
+<section id="cam" hidden>
+<div class="card">
+<h2>Mensaje</h2>
+<label for="pre">Plantilla</label>
+<select id="pre"></select>
+<label for="asu">Asunto</label><input id="asu">
+<label for="cue">Texto</label><textarea id="cue" style="min-height:240px"></textarea>
+<p class="muted">Variables: {{nombre}} {{usuario}} {{categoria}} {{web}} {{gancho}}. La firma y la línea de baja se añaden solas.</p>
+</div>
+<div class="card">
+<h2>Personalizar con IA</h2>
+<p class="muted">Escribe una frase de apertura distinta para cada negocio a partir de su bio y la mete en {{gancho}}. Necesita tu clave de Anthropic en Ajustes.</p>
+<label for="pitch">¿Qué vendes? (una línea)</label>
+<input id="pitch" placeholder="App de reservas para barberías, 19 €/mes, 14 días gratis">
+<div class="row" style="margin-top:12px"><button id="ai">Generar ganchos</button></div>
+<div class="bar" id="aibar" hidden><i></i></div>
+</div>
+<div class="card">
+<h2>Enviar</h2>
+<label for="dest">Destinatarios</label>
+<select id="dest"><option value="sel">Los marcados en Contactos</option><option value="nuevo">Todos los «nuevo» con email</option></select>
+<div class="g2">
+<div><label for="tope">Máximo hoy</label><input id="tope" type="number" min="1" max="300" value="40"></div>
+<div><label for="pausa">Pausa entre emails (segundos)</label><input id="pausa" type="number" min="5" value="25"></div>
+</div>
+<p class="muted" id="destn"></p>
+<div class="row"><button id="vprev">Vista previa</button><button class="p" id="send">Enviar campaña</button><button id="sstop" hidden>Parar</button><button id="bcsv">CSV para Brevo</button></div>
+<div class="prev" id="prev" hidden></div>
+<div class="bar" id="sbar" hidden><i></i></div>
+<div class="log" id="slog"></div>
+<div class="warn">Escribe a negocios, de uno en uno y con poco volumen. Brevo gratis permite 300 al día; mandar demasiados de golpe a contactos fríos daña tu dominio.</div>
+</div>
+</section>
+
+<section id="aj" hidden>
+<div class="card">
+<h2>Claves</h2>
+<p class="muted">Se guardan solo en este navegador. La página no las envía a ningún otro sitio que Apify, Brevo y Anthropic.</p>
+<label for="k_apify">Token de Apify</label><input id="k_apify" type="password" autocomplete="off" placeholder="apify_api_…">
+<label for="k_brevo">Clave API de Brevo</label><input id="k_brevo" type="password" autocomplete="off" placeholder="xkeysib-…">
+<label for="k_ant">Clave de Anthropic (opcional, para la IA)</label><input id="k_ant" type="password" autocomplete="off" placeholder="sk-ant-…">
+<label for="k_model">Modelo de IA</label><input id="k_model" value="claude-haiku-5-5">
+</div>
+<div class="card">
+<h2>Remitente</h2>
+<div class="g2">
+<div><label for="s_name">Nombre</label><input id="s_name" placeholder="Jesús de FlashApps"></div>
+<div><label for="s_email">Email (verificado en Brevo)</label><input id="s_email" type="email" placeholder="hola@tudominio.com"></div>
+</div>
+<label for="s_firma">Firma</label><input id="s_firma" placeholder="Jesús Vicente · FlashApps">
+<label for="s_dir">Empresa y dirección (obligatorio en emails comerciales)</label><input id="s_dir" placeholder="Brand Builders Hub LLC · Newark, DE, EE. UU.">
+</div>
+<details class="card">
+<summary>Avanzado: actores de Apify</summary>
+<p class="muted">Si un actor deja de funcionar, cámbialo aquí. En la plantilla de entrada se sustituyen {{query}}, {{usernames}}, {{limit}} y {{urls}}.</p>
+<div id="actors"></div>
+<button id="reset" style="margin-top:10px">Restaurar valores por defecto</button>
+</details>
+<div class="row"><button class="p" id="save">Guardar ajustes</button><span class="muted" id="saved"></span></div>
+</section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+/* ---------- almacenamiento (IndexedDB) ---------- */
+let idb;
+const dbOpen=()=>new Promise((res,rej)=>{const r=indexedDB.open('leadflash',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(idb=r.result);r.onerror=()=>rej(r.error)});
+const get=k=>new Promise(res=>{try{const r=idb.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>res(undefined)}catch(e){res(undefined)}});
+const put=(k,v)=>new Promise(res=>{try{const t=idb.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res(true);t.onerror=()=>res(false)}catch(e){res(false)}});
+
+const ACT={
+ search:{name:'Búsqueda por nicho',id:'apify/instagram-search-scraper',tpl:'{"search": {{query}}, "searchType": "user", "searchLimit": {{limit}}}'},
+ followers:{name:'Seguidores de una cuenta',id:'danek/instagram-followers-following-scraper',tpl:'{"usernames": {{usernames}}, "maxResultsPerUser": {{limit}}, "dataToScrape": "followers"}'},
+ contact:{name:'Datos de contacto del perfil',id:'receptional_blender/instagram-contact-extractor',tpl:'{"usernames": {{usernames}}}'},
+ web:{name:'Email desde su web',id:'vdrmota/contact-info-scraper',tpl:'{"startUrls": {{urls}}, "maxRequestsPerStartUrl": 5, "maxDepth": 1, "sameDomain": true}'}
+};
+let cfg={actors:JSON.parse(JSON.stringify(ACT)),sent:{}},C=[],sel=new Set();
+
+const PRE=[
+ {n:'CitaFlash · barberías y peluquerías',a:'{{nombre}}, ¿y si tus clientes reservaran solos?',p:'App de reservas para barberías y peluquerías, 19 €/mes, 14 días gratis sin tarjeta',b:'Hola, {{nombre}}:\n\n{{gancho}}\n\nSoy Jesús, de CitaFlash. Es una app de reservas para barberías y peluquerías: tus clientes piden cita solos desde un enlace, las 24 horas, y tú dejas de contestar WhatsApps con la máquina en la mano.\n\nCuesta 19 €/mes y tienes 14 días gratis, sin tarjeta.\n\n¿Te paso el enlace para que lo pruebes?\n\nUn saludo,\nJesús'},
+ {n:'PresuFlash · autónomos y reformas',a:'{{nombre}}, presupuestos en 1 minuto, hablando',p:'App para hacer presupuestos por voz desde el móvil, para autónomos',b:'Hola, {{nombre}}:\n\n{{gancho}}\n\nSoy Jesús, de PresuFlash. Es una app con la que haces un presupuesto profesional hablando al móvil: dices lo que hay que hacer y te sale el PDF listo para mandar al cliente.\n\nMenos noches haciendo papeles y más presupuestos enviados el mismo día.\n\n¿Te interesa probarlo?\n\nUn saludo,\nJesús'},
+ {n:'MapaFlash · Google Maps',a:'{{nombre}}, más reseñas en Google sin perseguir a nadie',p:'Servicio para conseguir más reseñas y visibilidad en Google Maps, 79 €/mes',b:'Hola, {{nombre}}:\n\n{{gancho}}\n\nSoy Jesús, de MapaFlash. Ayudo a negocios locales a conseguir más reseñas y a salir más arriba en Google Maps, que es donde la gente busca cuando necesita algo cerca.\n\nSon 79 €/mes, sin permanencia.\n\n¿Te cuento en 5 minutos cómo funciona?\n\nUn saludo,\nJesús'},
+ {n:'En blanco',a:'',p:'',b:'Hola, {{nombre}}:\n\n{{gancho}}\n\n'}
+];
+
+/* ---------- pestañas ---------- */
+$$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('main>section').forEach(s=>s.hidden=s.id!==b.dataset.t);if(b.dataset.t==='con')render();if(b.dataset.t==='cam')destCount()});
+let modo='nicho';
+$$('#modo button').forEach(b=>b.onclick=()=>{modo=b.dataset.m;$$('#modo button').forEach(x=>x.setAttribute('aria-pressed',x===b));$$('[data-f]').forEach(f=>f.hidden=f.dataset.f!==modo)});
+
+/* ---------- Apify ---------- */
+let abort=false;
+const xlog=m=>{const l=$('#xlog');l.textContent+=m+'\n';l.scrollTop=1e9};
+async function apify(key,vars){
+ const a=cfg.actors[key],tok=cfg.apify;
+ if(!tok)throw new Error('Falta el token de Apify (pestaña Ajustes).');
+ let body=a.tpl;for(const[k,v]of Object.entries(vars))body=body.split('{{'+k+'}}').join(JSON.stringify(v));
+ let input;try{input=JSON.parse(body)}catch(e){throw new Error('La plantilla del actor «'+a.name+'» no es JSON válido.')}
+ const base='https://api.apify.com/v2';
+ let r=await fetch(base+'/acts/'+a.id.replace('/','~')+'/runs?token='+encodeURIComponent(tok),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});
+ let j=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error('Apify: '+(j.error?.message||r.status));
+ const run=j.data;let st=run.status,t0=Date.now();
+ while(!['SUCCEEDED','FAILED','ABORTED','TIMED-OUT'].includes(st)){
+  if(abort){fetch(base+'/actor-runs/'+run.id+'/abort?token='+encodeURIComponent(tok),{method:'POST'});throw new Error('Parado.')}
+  await sleep(5000);
+  const q=await(await fetch(base+'/actor-runs/'+run.id+'?token='+encodeURIComponent(tok))).json();
+  st=q.data.status;xlog('  … '+a.name+': '+st+' ('+Math.round((Date.now()-t0)/1000)+' s)');
+ }
+ if(st!=='SUCCEEDED')throw new Error(a.name+' terminó con estado '+st);
+ return await(await fetch(base+'/datasets/'+run.defaultDatasetId+'/items?clean=true&format=json&token='+encodeURIComponent(tok))).json();
+}
+const EM=/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i;
+const pick=(o,ks)=>{for(const k of ks){const v=k.split('.').reduce((x,p)=>x?.[p],o);if(v!==undefined&&v!==null&&v!==''&&!(Array.isArray(v)&&!v.length))return Array.isArray(v)?v[0]:v}return''};
+const uname=o=>String(pick(o,['username','userName','ownerUsername','handle','user.username','input'])).replace(/^@/,'').replace(/.*instagram\.com\//,'').replace(/\/.*/,'').trim().toLowerCase();
+function norm(o){
+ const bio=String(pick(o,['biography','bio','description','user.biography']));
+ let email=String(pick(o,['public_email','publicEmail','businessEmail','business_email','email','contactEmail','contact_email','emails','biography_email','user.public_email'])).trim();
+ let es=email?'perfil':'';
+ if(!email){const m=bio.match(EM);if(m){email=m[0];es='bio'}}
+ let web=pick(o,['external_url','externalUrl','website','url_external','bio_links.0.url','bioLinks','user.external_url']);
+ if(typeof web==='object')web=web.url||'';
+ return{u:uname(o),name:String(pick(o,['full_name','fullName','name','user.full_name'])),email:email.toLowerCase(),es,
+  phone:String(pick(o,['public_phone_number','contact_phone_number','businessPhoneNumber','phone','phoneNumber','phones'])),
+  web:String(web||''),cat:String(pick(o,['category','businessCategoryName','category_name','business_category_name'])),
+  bio,fol:Number(pick(o,['follower_count','followersCount','followers','edge_followed_by.count']))||0};
+}
+const userList=t=>[...new Set(t.split(/[\s,;]+/).map(s=>s.replace(/^@/,'').replace(/.*instagram\.com\//,'').replace(/\/.*/,'').trim().toLowerCase()).filter(Boolean))];
+
+$('#go').onclick=async()=>{
+ abort=false;$('#xlog').textContent='';$('#go').disabled=true;$('#stop').hidden=false;
+ const lim=Math.max(1,Math.min(2000,+$('#lim').value||50)),tag=$('#etq').value.trim()||({nicho:$('#q').value.split('\n')[0],seg:'seguidores @'+$('#cuenta').value,lista:'lista'}[modo]);
+ try{
+  let users=[];
+  if(modo==='nicho'){
+   const qs=$('#q').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!qs.length)throw new Error('Escribe al menos una búsqueda.');
+   for(const q of qs){xlog('Buscando «'+q+'»…');const it=await apify('search',{query:q,limit:lim});const u=it.map(uname).filter(Boolean);xlog('  '+u.length+' perfiles');users.push(...u)}
+  }else if(modo==='seg'){
+   const c=userList($('#cuenta').value)[0];if(!c)throw new Error('Escribe la cuenta.');
+   xlog('Sacando seguidores de @'+c+'…');const it=await apify('followers',{usernames:[c],limit:lim});
+   users=it.filter(o=>!o.is_private&&!o.isPrivate).map(uname).filter(Boolean);xlog('  '+users.length+' seguidores públicos');
+  }else{users=userList($('#lista').value);if(!users.length)throw new Error('Pega al menos un usuario.')}
+  users=[...new Set(users)].slice(0,modo==='nicho'?lim*10:lim);
+  const have=new Set(C.filter(c=>c.email).map(c=>c.u));const todo=users.filter(u=>!have.has(u));
+  xlog((users.length-todo.length)+' ya estaban con email. Leyendo '+todo.length+' perfiles…');
+  let rows=[];
+  for(let i=0;i<todo.length;i+=200){const it=await apify('contact',{usernames:todo.slice(i,i+200)});rows.push(...it.map(norm).filter(r=>r.u))}
+  xlog('  '+rows.filter(r=>r.email).length+' con email en Instagram');
+  if($('#web').checked){
+   const need=rows.filter(r=>!r.email&&/^https?:\/\//.test(r.web)&&!/instagram|linktr|facebook|wa\.me|whatsapp|tiktok/i.test(r.web));
+   if(need.length){xlog('Buscando email en '+need.length+' webs…');
+    const it=await apify('web',{urls:need.map(r=>({url:r.web}))});
+    const dom=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return''}};
+    const byDom={};for(const o of it){const e=[].concat(o.emails||o.email||[]).find(x=>EM.test(x));const d=dom(o.url||o.originalStartUrl||o.domain&&'https://'+o.domain);if(e&&d&&!byDom[d])byDom[d]=e.toLowerCase()}
+    let n=0;for(const r of need){const e=byDom[dom(r.web)];if(e){r.email=e;r.es='web';n++}}xlog('  '+n+' emails encontrados en webs');}
+  }
+  if($('#solo').checked)rows=rows.filter(r=>r.email);
+  const idx=new Map(C.map((c,i)=>[c.u,i]));let nu=0,up=0;
+  for(const r of rows){if(idx.has(r.u)){const c=C[idx.get(r.u)];for(const k in r)if(r[k]&&!c[k])c[k]=r[k];up++}else{C.push({...r,tag,st:'nuevo',add:today(),log:[]});nu++}}
+  await put('contacts',C);count();
+  xlog('✔ Listo: '+nu+' contactos nuevos, '+up+' actualizados.');
+ }catch(e){xlog('✖ '+e.message+(e instanceof TypeError?' (¿sin conexión o bloqueado por el navegador?)':''))}
+ $('#go').disabled=false;$('#stop').hidden=true;
+};
+$('#stop').onclick=()=>{abort=true;xlog('Parando…')};
+
+/* ---------- contactos ---------- */
+let shown=100;
+const count=()=>{$('#ncon').textContent=C.length?'('+C.length+')':''};
+function filt(){const q=$('#fq').value.toLowerCase(),e=$('#fe').value,s=$('#fs').value;
+ return C.filter(c=>(!e||c.tag===e)&&(!s||c.st===s)&&(!q||[c.u,c.name,c.email,c.bio,c.cat].join(' ').toLowerCase().includes(q)))}
+function render(){
+ const tags=[...new Set(C.map(c=>c.tag))].sort(),cur=$('#fe').value;
+ $('#fe').innerHTML='<option value="">Todas</option>'+tags.map(t=>`<option${t===cur?' selected':''}>${esc(t)}</option>`).join('');
+ const n=s=>C.filter(c=>c.st===s).length;
+ $('#stats').innerHTML=[[C.length,'contactos'],[C.filter(c=>c.email).length,'con email'],[n('enviado'),'enviados'],[n('respondido'),'respondieron']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
+ const f=filt();
+ $('#list').innerHTML=f.length?f.slice(0,shown).map(c=>`<div class="c"><input type="checkbox" data-u="${esc(c.u)}"${sel.has(c.u)?' checked':''} aria-label="Marcar ${esc(c.u)}"><div>
+ <div class="t">${esc(c.name||c.u)} <a href="https://instagram.com/${encodeURIComponent(c.u)}" target="_blank" rel="noopener" class="muted">@${esc(c.u)}</a></div>
+ <div class="e">${esc(c.email||'sin email')}</div>
+ <div class="muted">${esc([c.cat,c.phone,c.fol?c.fol.toLocaleString('es-ES')+' seguidores':''].filter(Boolean).join(' · '))}</div>
+ ${c.hook?`<div class="muted"><i>Gancho: ${esc(c.hook)}</i></div>`:''}
+ <span class="tag ${esc(c.st)}">${esc(c.st)}</span><span class="tag">${esc(c.tag)}</span>${c.es?`<span class="tag">email: ${esc(c.es)}</span>`:''}</div></div>`).join(''):'<p class="muted">No hay contactos todavía. Ve a «Extraer».</p>';
+ $('#more').hidden=f.length<=shown;
+ $('#nsel').textContent=sel.size?sel.size+' marcados':'';
+}
+$('#list').onchange=e=>{const u=e.target.dataset.u;if(!u)return;e.target.checked?sel.add(u):sel.delete(u);$('#nsel').textContent=sel.size?sel.size+' marcados':''};
+['#fq','#fe','#fs'].forEach(s=>$(s).addEventListener('input',()=>{shown=100;render()}));
+$('#more').onclick=()=>{shown+=100;render()};
+$('#selall').onclick=()=>{filt().forEach(c=>sel.add(c.u));render()};
+$('#selnone').onclick=()=>{sel.clear();render()};
+$('#setst').onchange=async e=>{const v=e.target.value;if(v&&sel.size){C.forEach(c=>{if(sel.has(c.u))c.st=v});await put('contacts',C)}e.target.value='';render()};
+let delArm=0;$('#del').onclick=async()=>{if(!sel.size)return;if(Date.now()-delArm>4000){delArm=Date.now();$('#del').textContent='¿Borrar '+sel.size+'? Pulsa otra vez';setTimeout(()=>$('#del').textContent='Borrar',4000);return}
+ C=C.filter(c=>!sel.has(c.u));sel.clear();await put('contacts',C);count();$('#del').textContent='Borrar';render()};
+const csvCell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+function dl(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+text],{type:'text/csv'}));a.download=name;a.click()}
+const COLS=['u','name','email','phone','web','cat','fol','tag','st','add','hook','bio'];
+$('#csv').onclick=()=>dl('leadflash-contactos.csv',[COLS.join(','),...filt().map(c=>COLS.map(k=>csvCell(c[k])).join(','))].join('\n'));
+function parseCSV(t){const R=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'&&t[i+1]==='"'){f+='"';i++}else if(ch==='"')q=false;else f+=ch}else if(ch==='"')q=true;else if(ch===','||ch===';'){row.push(f);f=''}else if(ch==='\n'){row.push(f);R.push(row);row=[];f=''}else if(ch!=='\r')f+=ch}if(f||row.length){row.push(f);R.push(row)}return R}
+$('#imp').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;const R=parseCSV((await fl.text()).replace(/^﻿/,''));const h=R.shift().map(x=>x.trim().toLowerCase());
+ const m={u:['u','usuario','username'],name:['name','nombre'],email:['email','correo'],phone:['phone','telefono','teléfono'],web:['web','website'],cat:['cat','categoria','categoría'],tag:['tag','etiqueta'],st:['st','estado'],hook:['hook','gancho'],bio:['bio']};
+ const idx=new Map(C.map((c,i)=>[c.u,i]));let n=0;
+ for(const r of R){const o={};for(const k in m){const i=h.findIndex(x=>m[k].includes(x));if(i>=0)o[k]=(r[i]||'').trim()}o.u=(o.u||o.email||'').replace(/^@/,'').toLowerCase();if(!o.u)continue;
+  if(idx.has(o.u))Object.assign(C[idx.get(o.u)],Object.fromEntries(Object.entries(o).filter(([,v])=>v)));else{C.push({tag:'importado',st:'nuevo',add:today(),log:[],...o});n++}}
+ await put('contacts',C);count();render();e.target.value='';$('#nsel').textContent=n+' contactos importados'};
+
+/* ---------- campaña ---------- */
+$('#pre').innerHTML=PRE.map((p,i)=>`<option value="${i}">${esc(p.n)}</option>`).join('');
+const usePre=i=>{const p=PRE[i];$('#asu').value=p.a;$('#cue').value=p.b;$('#pitch').value=p.p};
+$('#pre').onchange=e=>{usePre(+e.target.value);saveDraft()};
+const saveDraft=()=>{cfg.draft={a:$('#asu').value,b:$('#cue').value,p:$('#pitch').value,pre:$('#pre').value};put('cfg',cfg)};
+['#asu','#cue','#pitch'].forEach(s=>$(s).addEventListener('change',saveDraft));
+const nombre=c=>{let n=(c.name||'').replace(/[|·•\-–—].*$/,'').trim();return n&&n.length<=40?n:'@'+c.u};
+const fill=(t,c)=>t.replace(/\{\{(\w+)\}\}/g,(m,k)=>({nombre:nombre(c),usuario:'@'+c.u,categoria:c.cat||'tu negocio',web:c.web||'',gancho:c.hook||''}[k]??m)).replace(/\n{3,}/g,'\n\n');
+const footer=()=>'\n\n—\n'+[cfg.firma,cfg.dir].filter(Boolean).join(' · ')+'\nSi no quieres recibir más emails míos, responde «BAJA» y no volveré a escribirte.';
+function dest(){const v=$('#dest').value;return C.filter(c=>c.email&&c.st!=='baja'&&c.st!=='respondido'&&(v==='sel'?sel.has(c.u):c.st==='nuevo'))}
+const left=()=>Math.max(0,(+$('#tope').value||40)-(cfg.sent[today()]||0));
+function destCount(){const d=dest();$('#destn').textContent=d.length+' destinatarios con email · hoy puedes enviar '+left()+' más'+(cfg.sent[today()]?' (ya enviados hoy: '+cfg.sent[today()]+')':'')}
+$('#dest').onchange=destCount;$('#tope').oninput=destCount;
+$('#vprev').onclick=()=>{const c=dest()[0]||{u:'barberia_ejemplo',name:'Barbería Ejemplo',cat:'Barbería',hook:'He visto vuestros degradados en Instagram y tienen muy buena pinta.'};
+ $('#prev').hidden=false;$('#prev').textContent='Para: '+(c.email||'ejemplo@correo.com')+'\nAsunto: '+fill($('#asu').value,c)+'\n\n'+fill($('#cue').value,c)+footer()+(dest().length?'':'\n\n(Ejemplo inventado: aún no hay destinatarios)')};
+
+$('#ai').onclick=async()=>{
+ if(!cfg.ant){alert2('Pon tu clave de Anthropic en Ajustes.');return}
+ const d=dest().filter(c=>!c.hook);if(!d.length){alert2('No hay destinatarios sin gancho.');return}
+ $('#ai').disabled=true;$('#aibar').hidden=false;let ok=0;
+ for(let i=0;i<d.length;i++){const c=d[i];
+  try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':cfg.ant,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+   body:JSON.stringify({model:cfg.model||'claude-haiku-5-5',max_tokens:120,messages:[{role:'user',content:`Escribe UNA sola frase de apertura (máximo 28 palabras) para un email comercial en español de España, tuteando, natural y sin halagos exagerados, que mencione algo concreto de este negocio. No vendas todavía ni saludes. Si el perfil no da información útil, escribe una frase neutra sobre su sector.\n\nNegocio: ${c.name||c.u} (@${c.u})\nCategoría: ${c.cat}\nBio: ${c.bio}\nWeb: ${c.web}\n\nLo que vendo (solo de contexto): ${$('#pitch').value}\n\nDevuelve solo la frase.`}]})});
+   const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
+   c.hook=(j.content?.[0]?.text||'').trim().replace(/^["«]|["»]$/g,'');ok++}
+  catch(e){alert2('IA: '+e.message);break}
+  $('#aibar i').style.width=((i+1)/d.length*100)+'%';
+ }
+ await put('contacts',C);$('#ai').disabled=false;alert2(ok+' ganchos generados. Míralos en Contactos o en la vista previa.');
+};
+const slog=m=>{const l=$('#slog');l.textContent+=m+'\n';l.scrollTop=1e9};
+function alert2(m){slog(m)}
+let sAbort=false;
+$('#send').onclick=async()=>{
+ const miss=[!cfg.brevo&&'clave de Brevo',!cfg.semail&&'email del remitente',!cfg.dir&&'empresa y dirección'].filter(Boolean);
+ if(miss.length){slog('✖ Falta en Ajustes: '+miss.join(', ')+'.');return}
+ if(!$('#asu').value.trim()||!$('#cue').value.trim()){slog('✖ Escribe asunto y texto.');return}
+ const camp=$('#asu').value.slice(0,40);const d=dest().filter(c=>!(c.log||[]).some(l=>l.c===camp)).slice(0,left());
+ if(!d.length){slog('No hay a quién enviar (o ya llegaste al máximo de hoy).');return}
+ sAbort=false;$('#send').disabled=true;$('#sstop').hidden=false;$('#sbar').hidden=false;$('#slog').textContent='';
+ const pausa=Math.max(5,+$('#pausa').value||25)*1000;let ok=0;
+ for(let i=0;i<d.length&&!sAbort;i++){const c=d[i];
+  const text=fill($('#cue').value,c)+footer();
+  try{const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'content-type':'application/json',accept:'application/json','api-key':cfg.brevo},
+    body:JSON.stringify({sender:{name:cfg.sname||cfg.semail,email:cfg.semail},replyTo:{email:cfg.semail},to:[{email:c.email,name:nombre(c)}],subject:fill($('#asu').value,c),
+     htmlContent:'<div style="font:15px/1.6 Arial,sans-serif;color:#222">'+esc(text).replace(/\n/g,'<br>')+'</div>',textContent:text,tags:['leadflash']})});
+   if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.message||r.status)}
+   c.st='enviado';(c.log=c.log||[]).push({c:camp,d:today()});cfg.sent[today()]=(cfg.sent[today()]||0)+1;ok++;
+   slog('✔ '+c.email);await put('contacts',C);await put('cfg',cfg);
+  }catch(e){slog('✖ '+c.email+': '+e.message+(e instanceof TypeError?' — el navegador no pudo hablar con Brevo; usa «CSV para Brevo».':''));if(e instanceof TypeError)break}
+  $('#sbar i').style.width=((i+1)/d.length*100)+'%';
+  if(i<d.length-1&&!sAbort)await sleep(pausa*(0.7+Math.random()*0.6));
+ }
+ slog('Fin: '+ok+' enviados.');$('#send').disabled=false;$('#sstop').hidden=true;destCount();
+};
+$('#sstop').onclick=()=>{sAbort=true;slog('Parando después de este email…')};
+$('#bcsv').onclick=()=>{const d=dest();dl('leadflash-brevo.csv',['EMAIL,NOMBRE,ASUNTO,MENSAJE',...d.map(c=>[c.email,nombre(c),fill($('#asu').value,c),fill($('#cue').value,c)+footer()].map(csvCell).join(','))].join('\n'));slog(d.length+' contactos exportados para importar en Brevo.')};
+
+/* ---------- ajustes ---------- */
+const F={apify:'#k_apify',brevo:'#k_brevo',ant:'#k_ant',model:'#k_model',sname:'#s_name',semail:'#s_email',firma:'#s_firma',dir:'#s_dir'};
+function drawActors(){$('#actors').innerHTML=Object.entries(cfg.actors).map(([k,a])=>`<h3 style="font-size:18px;margin-top:16px">${esc(a.name)}</h3><label for="a_${k}">ID del actor</label><input id="a_${k}" value="${esc(a.id)}"><label for="t_${k}">Plantilla de entrada</label><textarea id="t_${k}" style="min-height:70px;font-family:monospace;font-size:14px">${esc(a.tpl)}</textarea>`).join('')}
+$('#save').onclick=async()=>{for(const k in F)cfg[k]=$(F[k]).value.trim();for(const k in cfg.actors){cfg.actors[k].id=$('#a_'+k).value.trim();cfg.actors[k].tpl=$('#t_'+k).value.trim()}
+ $('#saved').textContent=(await put('cfg',cfg))?'Guardado ✔':'No se pudo guardar en este navegador'};
+$('#reset').onclick=()=>{cfg.actors=JSON.parse(JSON.stringify(ACT));drawActors()};
+
+(async()=>{
+ try{await dbOpen();cfg=Object.assign(cfg,await get('cfg')||{});cfg.actors=Object.assign(JSON.parse(JSON.stringify(ACT)),cfg.actors||{});cfg.sent=cfg.sent||{};C=await get('contacts')||[]}catch(e){$('#xlog').textContent='Este navegador no deja guardar datos; lo que extraigas se perderá al cerrar.'}
+ for(const k in F)if(cfg[k])$(F[k]).value=cfg[k];
+ drawActors();count();
+ if(cfg.draft){$('#asu').value=cfg.draft.a;$('#cue').value=cfg.draft.b;$('#pitch').value=cfg.draft.p;$('#pre').value=cfg.draft.pre||0}else usePre(0);
+ if(!cfg.apify){$$('nav button')[3].click();$('#saved').textContent='Empieza poniendo tus claves aquí.'}
+})();
+}
+</script>
+</body>
+</html>
