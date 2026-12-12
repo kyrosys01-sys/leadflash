@@ -53,18 +53,36 @@ section[hidden]{display:none}
 .bar{height:8px;background:var(--pan);border-radius:9px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;width:0;background:var(--ok)}
 details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .warn{border-left:4px solid var(--red);padding:8px 12px;background:var(--pan);border-radius:0 10px 10px 0;font-size:14px;margin:10px 0}
+.pts{display:inline-block;min-width:44px;text-align:center;font:700 18px/1.9 Literata,serif;background:var(--ink);color:var(--bg);border-radius:10px;margin-right:8px}
+.msg{background:var(--pan);border-radius:10px;padding:10px 12px;white-space:pre-wrap;font-size:15px;margin:8px 0}
 .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 12px}
 </style>
 <header><div class="in">
 <h1>LeadFlash</h1>
 <p>Saca contactos de Instagram y mándales emails personalizados.</p>
 <nav role="tablist">
+<button role="tab" data-t="hoy" aria-selected="false">Hoy</button>
 <button role="tab" data-t="ext" aria-selected="true">Extraer</button>
 <button role="tab" data-t="con" aria-selected="false">Contactos <span id="ncon"></span></button>
 <button role="tab" data-t="cam" aria-selected="false">Campaña</button>
 <button role="tab" data-t="aj" aria-selected="false">Ajustes</button>
 </nav></div></header>
 <main>
+
+<section id="hoy" hidden>
+<div class="card">
+<h2>Lista del día</h2>
+<p class="muted">Los mejores contactos para escribir hoy, ordenados por puntos, con su mensaje listo. Mándalos uno a uno por mensaje directo de Instagram o por WhatsApp y márcalos como enviados.</p>
+<div class="g2">
+<div><label for="hprod">Producto</label><select id="hprod"><option value="cita">CitaFlash (peluquerías, barberías, estética)</option><option value="presu">PresuFlash (autónomos de oficios)</option></select></div>
+<div><label for="hn">Contactos por día</label><input id="hn" type="number" min="5" max="100" value="30"></div>
+</div>
+<div class="row" style="margin-top:12px"><button class="p" id="hgo">Preparar lista de hoy</button><span class="muted" id="hinfo"></span></div>
+</div>
+<div class="card"><h2>Seguimientos pendientes</h2><p class="muted">Enviados hace 3 días o más que no han contestado (máximo 2 recordatorios; después se dejan).</p><div id="hfol"></div></div>
+<div class="card"><h2>Nuevos para hoy</h2><div id="hlist"></div></div>
+<div class="warn">Escribe solo a negocios, uno a uno, a su contacto público y con opción de baja. Instagram puede limitar tu cuenta si mandas muchos mensajes seguidos: mejor 20–40 al día y con la cuenta de la marca.</div>
+</section>
 
 <section id="ext">
 <div class="card">
@@ -214,7 +232,7 @@ const PRE=[
 ];
 
 /* ---------- pestañas ---------- */
-$$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('main>section').forEach(s=>s.hidden=s.id!==b.dataset.t);if(b.dataset.t==='con')render();if(b.dataset.t==='cam')destCount()});
+$$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('main>section').forEach(s=>s.hidden=s.id!==b.dataset.t);if(b.dataset.t==='con')render();if(b.dataset.t==='cam')destCount();if(b.dataset.t==='hoy')drawHoy()});
 let modo='nicho';
 $$('#modo button').forEach(b=>b.onclick=()=>{modo=b.dataset.m;$$('#modo button').forEach(x=>x.setAttribute('aria-pressed',x===b));$$('[data-f]').forEach(f=>f.hidden=f.dataset.f!==modo)});
 
@@ -392,6 +410,61 @@ $('#send').onclick=async()=>{
 $('#sstop').onclick=()=>{sAbort=true;slog('Parando después de este email…')};
 $('#bcsv').onclick=()=>{const d=dest();dl('leadflash-brevo.csv',['EMAIL,NOMBRE,ASUNTO,MENSAJE',...d.map(c=>[c.email,nombre(c),fill($('#asu').value,c),fill($('#cue').value,c)+footer()].map(csvCell).join(','))].join('\n'));slog(d.length+' contactos exportados para importar en Brevo.')};
 
+
+/* ---------- lista del día: puntos y mensajes ---------- */
+const BOOK=/booksy|treatwell|fresha|timify|reservio|calendly|setmore|bookitit|square\.site|simplybook|glofox|mindbody|agendapro|reservas\.|citaflash/i;
+const PROD={
+ cita:{cat:/barber|peluquer|hair|sal[oó]n|est[eé]tica|beauty|belleza|nail|uñas|spa|lash|pesta[ñn]|ceja|maquill|depila|makeup|brow|skin care|cosmetolog/i,
+  pain:/cita|reserva|whats|wasap|wsp|📲|📞|dm|privado|llama|ll[aá]mame|pide/i,
+  link:'https://citaflashapp.com/?utm_source=leadflash&utm_medium=dm&utm_campaign=',
+  hook:c=>/whats|wasap|wsp|📲/i.test(c.bio)?'he visto en tu Instagram que las citas van por WhatsApp':/dm|privado/i.test(c.bio)?'he visto que las reservas las pedís por mensaje privado':'he visto vuestro trabajo en Instagram',
+  msg:(c,h,l)=>`Hola, ${nombre(c)} 👋 ${h[0].toUpperCase()+h.slice(1)}. Soy Jesús, de CitaFlash: tus clientas reservan solas desde un enlace, las 24 h, con recordatorio para que no falten, y tú no tienes que coger el móvil mientras trabajas.\n\n14 días gratis, sin tarjeta 👉 ${l}\n\nSi no te interesa, dímelo y no te escribo más 🙏`,
+  fol:(c,n,l)=>n===1?`Hola de nuevo, ${nombre(c)}. Por si se te pasó: con CitaFlash tus clientas reservan solas y te ahorras los WhatsApps. Son 14 días gratis 👉 ${l}`:`Último mensaje, ${nombre(c)}, prometido 🙂 Si algún día quieres que te lo enseñe en 5 minutos, aquí estoy. ${l}`},
+ presu:{cat:/fontaner|electric|pintor|pintura|reforma|alba[ñn]il|instalador|climatiz|aire acond|carpinter|cerrajer|construc|fachad|parquet|pladur|azulej|jardiner|limpieza|plumb|painter|contractor|renovation|handyman|hvac|carpenter|locksmith|builder|roofing/i,
+  pain:/presupuesto|sin compromiso|whats|wasap|📲|📞|llama|ll[aá]mame/i,
+  link:'https://presuflashapp.com/registro?utm_source=leadflash&utm_medium=dm&utm_campaign=',
+  hook:c=>/presupuesto/i.test(c.bio)?'he visto en tu Instagram que hacéis presupuestos sin compromiso':'he visto los trabajos que subís a Instagram',
+  msg:(c,h,l)=>`Hola, ${nombre(c)} 👋 ${h[0].toUpperCase()+h.slice(1)}. Soy Jesús, de PresuFlash: dictas el trabajo con la voz desde el móvil y en 1 minuto tienes el presupuesto con partidas, IVA y total, listo para mandarlo por WhatsApp.\n\n14 días gratis, sin tarjeta 👉 ${l}\n\nSi no te interesa, dímelo y no te escribo más 🙏`,
+  fol:(c,n,l)=>n===1?`Hola de nuevo, ${nombre(c)}. Por si se te pasó: con PresuFlash haces los presupuestos hablando, en 1 minuto. 14 días gratis 👉 ${l}`:`Último mensaje, ${nombre(c)}, prometido 🙂 Si quieres probarlo cuando tengas un rato: ${l}`}
+};
+function score(c,k){const P=PROD[k],t=[c.bio,c.cat,c.name,c.u].join(' ');let p=0,why=[];
+ if(!P.cat.test(t))return{p:-50,why:['no es del gremio']};
+ if(k==='cita'&&BOOK.test(c.bio+' '+c.web))return{p:-99,why:['ya usa un sistema de reservas']};
+ p+=3;why.push('es del gremio');
+ if(P.pain.test(c.bio)){p+=3;why.push(k==='cita'?'pide citas por WhatsApp/DM':'pide presupuestos por mensaje')}
+ if(c.phone){p+=1;why.push('tiene teléfono')} if(c.email){p+=1;why.push('tiene email')}
+ if(c.fol>=200&&c.fol<=20000){p+=1;why.push('negocio pequeño')}
+ if(c.web&&!/instagram|linktr|wa\.me|whatsapp/i.test(c.web)){p-=1}
+ return{p,why}}
+const nfol=c=>(c.log||[]).filter(l=>l.f).length;
+const lastDate=c=>((c.log||[]).slice(-1)[0]||{}).d||c.add||today();
+const days=d=>Math.round((new Date(today())-new Date(d))/864e5);
+const waNum=p=>{let d=String(p||'').replace(/[^\d+]/g,'');if(!d)return'';if(d.startsWith('+'))d=d.slice(1);else if(d.startsWith('00'))d=d.slice(2);else if(/^[67]\d{8}$/.test(d))d='34'+d;return d};
+function card(c,k,txt,isFol){const sc=score(c,k);const wa=waNum(c.phone);
+ return `<div class="c" style="grid-template-columns:auto minmax(0,1fr)"><span class="pts" title="puntos">${sc.p}</span><div>
+ <div class="t">${esc(c.name||c.u)} <a href="https://instagram.com/${encodeURIComponent(c.u)}" target="_blank" rel="noopener" class="muted">@${esc(c.u)}</a></div>
+ <div class="muted">${esc(sc.why.join(' · '))}${isFol?' · enviado hace '+days(lastDate(c))+' días':''}</div>
+ <div class="msg" id="m_${esc(c.u)}">${esc(txt)}</div>
+ <div class="row"><button data-copy="${esc(c.u)}">Copiar mensaje</button>
+ <a href="https://ig.me/m/${encodeURIComponent(c.u)}" target="_blank" rel="noopener"><button tabindex="-1">Abrir chat de Instagram</button></a>
+ ${wa?`<a href="https://wa.me/${wa}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener"><button tabindex="-1">WhatsApp</button></a>`:''}
+ <button class="p" data-sent="${esc(c.u)}" data-fol="${isFol?1:0}">Marcar enviado</button><button data-skip="${esc(c.u)}">Descartar</button></div></div></div>`}
+function drawHoy(){const k=$('#hprod').value,n=Math.max(5,Math.min(100,+$('#hn').value||30)),camp=k+'-'+today();
+ const P=PROD[k];
+ const fol=C.filter(c=>c.st==='enviado'&&(c.log||[]).some(l=>l.k===k)&&nfol(c)<2&&days(lastDate(c))>=3);
+ $('#hfol').innerHTML=fol.length?fol.slice(0,n).map(c=>card(c,k,P.fol(c,nfol(c)+1,P.link+camp),true)).join(''):'<p class="muted">Ninguno hoy.</p>';
+ const pool=C.filter(c=>c.st==='nuevo'&&!c.skip).map(c=>({c,s:score(c,k)})).filter(x=>x.s.p>=3).sort((a,b)=>b.s.p-a.s.p||b.c.fol-a.c.fol);
+ const pick=pool.slice(0,n);
+ $('#hlist').innerHTML=pick.length?pick.map(({c})=>card(c,k,P.msg(c,P.hook(c),P.link+camp),false)).join(''):'<p class="muted">No quedan contactos nuevos con 3 puntos o más para este producto. Extrae más en «Extraer».</p>';
+ $('#hinfo').textContent=pick.length+' nuevos y '+fol.length+' seguimientos · '+pool.length+' contactos útiles en total · descartados por usar ya otra app: '+C.filter(c=>c.st==='nuevo'&&score(c,k).p===-99).length;
+}
+$('#hgo').onclick=drawHoy;$('#hprod').onchange=drawHoy;
+$('#hoy').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.copy){const t=$('#m_'+CSS.escape(b.dataset.copy)).textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copiado ✔'}catch(_){b.textContent='Selecciona y copia'}return}
+ const u=b.dataset.sent||b.dataset.skip;if(!u)return;const c=C.find(x=>x.u===u);if(!c)return;
+ if(b.dataset.sent){c.st='enviado';(c.log=c.log||[]).push({c:'dm',k:$('#hprod').value,d:today(),f:b.dataset.fol==='1'?1:0})}else c.skip=1;
+ await put('contacts',C);b.closest('.c').remove()};
+
 /* ---------- ajustes ---------- */
 const F={apify:'#k_apify',brevo:'#k_brevo',ant:'#k_ant',model:'#k_model',sname:'#s_name',semail:'#s_email',firma:'#s_firma',dir:'#s_dir'};
 function drawActors(){$('#actors').innerHTML=Object.entries(cfg.actors).map(([k,a])=>`<h3 style="font-size:18px;margin-top:16px">${esc(a.name)}</h3><label for="a_${k}">ID del actor</label><input id="a_${k}" value="${esc(a.id)}"><label for="t_${k}">Plantilla de entrada</label><textarea id="t_${k}" style="min-height:70px;font-family:monospace;font-size:14px">${esc(a.tpl)}</textarea>`).join('')}
@@ -404,7 +477,7 @@ $('#reset').onclick=()=>{cfg.actors=JSON.parse(JSON.stringify(ACT));drawActors()
  for(const k in F)if(cfg[k])$(F[k]).value=cfg[k];
  drawActors();count();
  if(cfg.draft){$('#asu').value=cfg.draft.a;$('#cue').value=cfg.draft.b;$('#pitch').value=cfg.draft.p;$('#pre').value=cfg.draft.pre||0}else usePre(0);
- if(!cfg.apify){$$('nav button')[3].click();$('#saved').textContent='Empieza poniendo tus claves aquí.'}
+ if(!cfg.apify){$$('nav button')[4].click();$('#saved').textContent='Empieza poniendo tus claves aquí.'}
 })();
 }
 </script>
